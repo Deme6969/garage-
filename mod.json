@@ -1,0 +1,14 @@
+{
+	"geode": "4.0.0",
+	"gd": {
+		"win": "2.2074",
+		"android": "2.2074",
+		"mac": "2.2074",
+		"ios": "2.2074"
+	},
+	"id": "yourname.garage-in-pause",
+	"name": "Garage In Pause",
+	"version": "v1.0.0",
+	"developer": "yourname",
+	"description": "Adds a button to the pause menu that opens the icon garage. Icon changes show up in the level right away."
+}
