@@ -1,12 +1,15 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/PauseLayer.hpp>
 #include <Geode/modify/PlayLayer.hpp>
+#include <Geode/modify/GJGarageLayer.hpp>
 
 using namespace geode::prelude;
 
 // Set when the garage was opened from the pause menu, so the level
 // re-applies the player's icons/colors the next time it resumes or restarts.
 static bool s_iconsDirty = false;
+// True while the garage was opened from the pause menu.
+static bool s_fromPause = false;
 
 static void applyIcons(PlayerObject* p, bool secondPlayer) {
     if (!p) return;
@@ -58,9 +61,22 @@ class $modify(GaragePauseLayer, PauseLayer) {
 
     void onGarage(CCObject*) {
         s_iconsDirty = true;
+        s_fromPause = true;
         auto scene = CCScene::create();
         scene->addChild(GJGarageLayer::node());
         CCDirector::get()->pushScene(CCTransitionFade::create(0.5f, scene));
+    }
+};
+
+// When the garage was opened from the pause menu, Back returns to it
+class $modify(GarageBackLayer, GJGarageLayer) {
+    void onBack(CCObject* sender) {
+        if (s_fromPause) {
+            s_fromPause = false;
+            CCDirector::get()->popSceneWithTransition(0.5f, PopTransition::kPopTransitionFade);
+            return;
+        }
+        GJGarageLayer::onBack(sender);
     }
 };
 
