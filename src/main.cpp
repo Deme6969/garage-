@@ -24,7 +24,6 @@ static void applyIcons(PlayerObject* p, bool secondPlayer) {
 
     auto c1 = gm->colorForIdx(gm->getPlayerColor());
     auto c2 = gm->colorForIdx(gm->getPlayerColor2());
-    // Player 2 uses the colors swapped
     p->setColor(secondPlayer ? c2 : c1);
     p->setSecondColor(secondPlayer ? c1 : c2);
 
@@ -44,28 +43,15 @@ class $modify(GaragePauseLayer, PauseLayer) {
         PauseLayer::customSetup();
 
         auto winSize = CCDirector::get()->getWinSize();
-        auto gm = GameManager::get();
 
-        // Button shows your current cube
-        auto icon = SimplePlayer::create(gm->getPlayerFrame());
-        icon->setColor(gm->colorForIdx(gm->getPlayerColor()));
-        icon->setSecondColor(gm->colorForIdx(gm->getPlayerColor2()));
-        icon->setScale(0.8f);
-
-        auto spr = CircleButtonSprite::create(
-            icon, CircleBaseColor::Green, CircleBaseSize::Medium
-        );
-
+        auto spr = ButtonSprite::create("Garage", "goldFont.fnt", "GJ_button_01.png", 0.6f);
         auto btn = CCMenuItemSpriteExtra::create(
             spr, this, menu_selector(GaragePauseLayer::onGarage)
         );
-        btn->setID("garage-button"_spr);
 
         auto menu = CCMenu::create();
-        menu->setID("garage-menu"_spr);
         menu->setPosition({0.f, 0.f});
-        // Top right corner. Change these numbers to move the button.
-        btn->setPosition({winSize.width - 35.f, winSize.height - 35.f});
+        btn->setPosition({winSize.width - 50.f, winSize.height - 30.f});
         menu->addChild(btn);
         this->addChild(menu, 100);
     }
