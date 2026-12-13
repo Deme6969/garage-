@@ -44,4 +44,104 @@ static void applyIcons(PlayerObject* p, bool secondPlayer) {
     } else if (p->m_isRobot) {
         p->updatePlayerRobotFrame(gm->getPlayerRobot());
     } else if (p->m_isSpider) {
-        p->updatePlayerSpiderFrame(g
+        p->updatePlayerSpiderFrame(gm->getPlayerSpider());
+    } else if (p->m_isSwing) {
+        p->updatePlayerSwingFrame(gm->getPlayerSwing());
+    } else {
+        p->updatePlayerFrame(gm->getPlayerFrame());
+    }
+
+    applyColors(p, secondPlayer);
+}
+
+static void refreshLevelIcons(PlayLayer* pl) {
+    if (!s_iconsDirty || !pl) return;
+    s_iconsDirty = false;
+    applyIcons(pl->m_player1, false);
+    applyIcons(pl->m_player2, true);
+}
+
+static void reapplyColorsAfterReset(PlayLayer* pl) {
+    if (!s_keepColors || !pl) return;
+    applyColors(pl->m_player1, false);
+    applyColors(pl->m_player2, true);
+    s_reapplyFrames = 3;
+}
+
+class $modify(GaragePauseLayer, PauseLayer) {
+    void customSetup() {
+        PauseLayer::customSetup();
+
+        auto winSize = CCDirector::get()->getWinSize();
+
+        auto spr = ButtonSprite::create("Garage", "goldFont.fnt", "GJ_button_01.png", 0.6f);
+        auto btn = CCMenuItemSpriteExtra::create(
+            spr, this, menu_selector(GaragePauseLayer::onGarage)
+        );
+
+        auto menu = CCMenu::create();
+        menu->setPosition({0.f, 0.f});
+        btn->setPosition({winSize.width - 50.f, winSize.height - 30.f});
+        menu->addChild(btn);
+        this->addChild(menu, 100);
+    }
+
+    void onGarage(CCObject*) {
+        s_iconsDirty = true;
+        s_fromPause = true;
+        s_keepColors = true;
+        auto scene = CCScene::create();
+        scene->addChild(GJGarageLayer::node());
+        CCDirector::get()->pushScene(CCTransitionFade::create(0.5f, scene));
+    }
+};
+
+// Back button in the garage returns to the paused level
+class $modify(GarageBackLayer, GJGarageLayer) {
+    void onBack(CCObject* sender) {
+        if (s_fromPause) {
+            s_fromPause = false;
+            s_pendingRepause = true;
+            CCDirector::get()->popSceneWithTransition(0.5f, PopTransition::kPopTransitionFade);
+            return;
+        }
+        GJGarageLayer::onBack(sender);
+    }
+};
+
+class $modify(GarageIconsPlayLayer, PlayLayer) {
+    void postUpdate(float dt) {
+        if (s_pendingRepause) {
+            s_pendingRepause = false;
+            s_repaused = true;
+            this->pauseSchedulerAndActions();   // keep the level paused
+            refreshLevelIcons(this);            // show the new icons right away
+        }
+        PlayLayer::postUpdate(dt);
+
+        if (s_reapplyFrames > 0) {
+            s_reapplyFrames--;
+            applyColors(m_player1, false);
+            applyColors(m_player2, true);
+        }
+    }
+
+    void resume() {
+        PlayLayer::resume();
+        if (s_repaused) {
+            s_repaused = false;
+            this->resumeSchedulerAndActions();
+        }
+        refreshLevelIcons(this);
+    }
+
+    void resetLevel() {
+        PlayLayer::resetLevel();
+        if (s_repaused) {
+            s_repaused = false;
+            this->resumeSchedulerAndActions();
+        }
+        refreshLevelIcons(this);
+        reapplyColorsAfterReset(this);
+    }
+};
